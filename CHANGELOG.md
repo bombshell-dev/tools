@@ -1,5 +1,11 @@
 # @bomb.sh/tools
 
+## 0.8.1
+
+### Patch Changes
+
+- d61db90: `sync` CLI command writes `.gitignore` entries that match the skill symlinks it creates, so linked skills no longer show up as untracked.
+
 ## 0.8.0
 
 ### Minor Changes
