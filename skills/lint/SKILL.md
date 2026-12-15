@@ -46,8 +46,8 @@ See [lifecycle/SKILL.md](../lifecycle/SKILL.md) for where lint fits in the devel
 | Tool | What It Checks | Fix Support |
 |------|---------------|-------------|
 | **oxlint** | JS/TS linting via Rust-based engine with Bombshell config | Yes (`--fix`) |
-| **knip** | Unused dependencies/devDependencies (always); unused exports, types, files (`--strict` only) | No |
-| **tsc** | TypeScript type errors (`--noEmit`, project mode) | No |
+| **knip** | Missing packages, unresolved imports, unused dependencies/devDependencies (always); unused exports, types, files (`--strict` only) | No |
+| **tsc** | TypeScript type errors (`--noEmit`, project mode), including every project in `references` | No |
 
 Results merge into a single report grouped by file. **Errors print in full;
 warnings collapse to a per-rule count** (they never affect the exit code —
@@ -72,6 +72,10 @@ alternatives (e.g. sprinkling disable comments).
 | `oxlint/bombshell-dev(no-generic-error)` | Define a project error class with a `code`; throw that |
 | `oxlint/bombshell-dev(exported-function-async)` | Only fires on public entry files: make it `async`, or move the export out of the public surface |
 | `oxlint/bombshell-dev(require-export-jsdoc)` | Only fires on public entry files: add a one-line `/** ... */` |
+| `tsc/missing-tsconfig` | Add a root `tsconfig.json`; use `references` if packages have their own |
+| `tsc/TS6305` — Output file has not been built | Build the referenced project first |
+| `knip/unlisted-dependency` | Add it to `package.json` |
+| `knip/unresolved-import` | Fix the import path |
 | `knip/unused-dependency` | Remove it from `package.json` |
 | `knip/unused-export` (`--strict`) | Un-export it, or delete it if nothing consumes it |
 

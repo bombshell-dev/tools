@@ -23,6 +23,10 @@ describe('test command', () => {
 		expect(await runBshTest('expect(1).toBe(2);')).toBe(1);
 	});
 
+	it('exits non-zero when vitest is killed', async () => {
+		expect(await runBshTest("process.kill(process.ppid, 'SIGKILL');")).toBe(1);
+	});
+
 	it('exits zero when all tests pass', async () => {
 		expect(await runBshTest('expect(1).toBe(1);')).toBe(0);
 	});

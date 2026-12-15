@@ -19,15 +19,14 @@ async function main() {
 		return;
 	}
 
-	const run = commands[command as keyof typeof commands];
-	if (!run) {
-		console.info(
+	if (!Object.hasOwn(commands, command)) {
+		console.error(
 			`Unknown command: ${command}. Available commands: ${Object.keys(commands).join(', ')}`,
 		);
-		return;
+		process.exit(1);
 	}
 
-	await run({ args });
+	await commands[command as keyof typeof commands]({ args });
 }
 
 main();

@@ -1,5 +1,6 @@
 import { x } from 'tinyexec';
 import type { CommandContext } from '../context.ts';
+import { streamOrExit } from '../utils.ts';
 
 // standardized `dev` command, shells out to `node --strip-types`
 export async function dev(ctx: CommandContext) {
@@ -19,15 +20,5 @@ export async function dev(ctx: CommandContext) {
 	console.info('Starting dev server...');
 	console.info('Press Ctrl+C to stop the server.');
 
-	for await (const line of stdio) {
-		if (line.startsWith('Restarting')) {
-			console.info(line);
-			continue;
-		}
-		if (line.startsWith('Completed')) {
-			console.info();
-			continue;
-		}
-		console.info(line);
-	}
+	await streamOrExit(stdio, (line) => console.info(line.startsWith('Completed') ? '' : line));
 }

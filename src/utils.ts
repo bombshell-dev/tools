@@ -1,4 +1,5 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { Output, Result } from 'tinyexec';
 
 export function local(file: string) {
 	return fileURLToPath(new URL(`../node_modules/.bin/${file}`, import.meta.url));
@@ -13,6 +14,25 @@ export class ToolsError extends Error {
 		this.name = 'ToolsError';
 		this.code = code;
 	}
+}
+
+/**
+ * Print a child process's output line by line, then exit if it failed.
+ * A child killed by a signal has no exit code, which counts as a failure.
+ */
+export async function streamOrExit(
+	child: Result,
+	print: (line: string) => void = console.info,
+): Promise<void> {
+	for await (const line of child) print(line);
+	if (child.exitCode !== 0) process.exit(child.exitCode ?? 1);
+}
+
+/** Error for a tool that failed without a usable report. Includes its output. */
+export function toolFailure(tool: string, { exitCode, stdout, stderr }: Output): ToolsError {
+	const reason = exitCode === undefined ? 'was killed' : `exited with code ${exitCode}`;
+	const output = `${stdout}${stderr}`.trim();
+	return new ToolsError(`${tool} ${reason}${output ? `\n${output}` : ''}`, `${tool}-exit`);
 }
 
 /**
