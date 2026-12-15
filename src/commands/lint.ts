@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { parse } from '@bomb.sh/args';
 import { x } from 'tinyexec';
@@ -205,7 +205,7 @@ export async function runKnip(options?: { strict?: boolean }): Promise<Violation
 	return violations;
 }
 
-async function runTypeScript(targets: string[]): Promise<Violation[]> {
+export async function runTypeScript(targets: string[]): Promise<Violation[]> {
 	// Always run in project mode: passing files on the command line makes
 	// tsc skip the tsconfig (TS5112), so explicit targets
 	// filter the report after the fact instead.
@@ -220,7 +220,8 @@ async function runTypeScript(targets: string[]): Promise<Violation[]> {
 	}
 
 	const violations: Violation[] = [];
-	const re = /^(.+)\((\d+),(\d+)\): (error|warning) (TS\d+): (.+)$/gm;
+	// Project-level errors (e.g. a broken tsconfig) have no file location.
+	const re = /^(?:(.+)\((\d+),(\d+)\): )?(error|warning) (TS\d+): (.+)$/gm;
 	let match: RegExpExecArray | null;
 	while ((match = re.exec(output)) !== null) {
 		violations.push({
@@ -228,14 +229,24 @@ async function runTypeScript(targets: string[]): Promise<Violation[]> {
 			level: match[4] === 'error' ? 'error' : 'warning',
 			code: match[5]!,
 			message: match[6]!,
-			file: match[1]!,
-			line: Number(match[2]),
-			column: Number(match[3]),
+			file: match[1],
+			line: match[2] ? Number(match[2]) : undefined,
+			column: match[3] ? Number(match[3]) : undefined,
 		});
 	}
 	if (targets.length === 0) return violations;
-	const prefixes = targets.map((t) => t.replace(/^\.\//, ''));
-	return violations.filter((v) => v.file && prefixes.some((p) => v.file!.startsWith(p)));
+	// Config errors affect every target. An extended config can have any name, so match on `.json`.
+	return violations.filter(
+		({ file }) =>
+			!file || file.endsWith('.json') || targets.some((target) => isWithin(file, target)),
+	);
+}
+
+/** Whether `file` is `target` or nested inside it. Both resolve from the cwd. */
+function isWithin(file: string, target: string): boolean {
+	const fileHref = pathToFileURL(file).href;
+	const targetHref = pathToFileURL(target).href.replace(/\/$/, '');
+	return fileHref === targetHref || fileHref.startsWith(`${targetHref}/`);
 }
 
 // -- Output --

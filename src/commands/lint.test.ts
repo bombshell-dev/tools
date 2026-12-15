@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createFixture } from '../test-utils/index.ts';
-import { runOxlint, runKnip, runKnipFix } from './lint.ts';
+import { runOxlint, runKnip, runKnipFix, runTypeScript } from './lint.ts';
 import { fileURLToPath } from 'node:url';
 
 describe('lint command', () => {
@@ -133,6 +133,83 @@ describe('lint command', () => {
 			const maxParams = violations.filter((v) => v.code === 'bombshell-dev(max-params)');
 
 			expect(maxParams.map((v) => v.line!).sort((a, b) => a - b)).toEqual([2, 3, 4, 11]);
+		});
+	});
+
+	describe('runTypeScript', () => {
+		const all = ['root.ts', 'src-other/index.ts', 'src/index.ts', 'src/nested/deep.ts'];
+
+		it.each([
+			{ targets: [], expected: all },
+			{ targets: ['.'], expected: all },
+			{ targets: ['./'], expected: all },
+			{ targets: ['src/..'], expected: all },
+			{ targets: ['src'], expected: ['src/index.ts', 'src/nested/deep.ts'] },
+			{ targets: ['./src/'], expected: ['src/index.ts', 'src/nested/deep.ts'] },
+			{ targets: ['src/index.ts'], expected: ['src/index.ts'] },
+			{ targets: ['root.ts', './src/nested'], expected: ['root.ts', 'src/nested/deep.ts'] },
+			{ targets: ['missing'], expected: [] },
+		])('reports errors within $targets', async ({ targets, expected }) => {
+			const bad = 'export const x: number = "nope";\n';
+			fixture = await createFixture({
+				'tsconfig.json': { compilerOptions: { strict: true, types: [] } },
+				'root.ts': bad,
+				src: { 'index.ts': bad, nested: { 'deep.ts': bad } },
+				'src-other': { 'index.ts': bad },
+			});
+			process.chdir(fileURLToPath(fixture.root));
+
+			const violations = await runTypeScript(targets);
+
+			expect(violations.map((v) => v.file).sort()).toEqual(expected);
+		});
+
+		it.each([
+			{ code: 'TS18003', tsconfig: { include: ['missing'] }, targets: [] },
+			{ code: 'TS18003', tsconfig: { include: ['missing'] }, targets: ['src'] },
+			{ code: 'TS2688', tsconfig: { compilerOptions: { types: ['missing'] } }, targets: [] },
+			{ code: 'TS2688', tsconfig: { compilerOptions: { types: ['missing'] } }, targets: ['src'] },
+		])('reports project-level $code with targets $targets', async ({ code, tsconfig, targets }) => {
+			fixture = await createFixture({
+				'tsconfig.json': tsconfig,
+				src: { 'index.ts': 'export const x = 1;\n' },
+			});
+			process.chdir(fileURLToPath(fixture.root));
+
+			const violations = await runTypeScript(targets);
+
+			expect(violations).toEqual([
+				expect.objectContaining({ tool: 'tsc', level: 'error', code, file: undefined }),
+			]);
+		});
+
+		it.each([
+			{ file: 'tsconfig.json', tsconfig: { compilerOptions: { strict: 'x' } } },
+			{ file: 'base.json', tsconfig: { extends: './base.json' } },
+		])('reports errors inside $file for any target', async ({ file, tsconfig }) => {
+			fixture = await createFixture({
+				'tsconfig.json': tsconfig,
+				'base.json': { compilerOptions: { strict: 'x' } },
+				src: { 'index.ts': 'export const x = 1;\n' },
+			});
+			process.chdir(fileURLToPath(fixture.root));
+
+			const violations = await runTypeScript(['src']);
+
+			expect(violations).toEqual([expect.objectContaining({ code: 'TS5024', file })]);
+		});
+
+		it('accepts absolute targets', async () => {
+			fixture = await createFixture({
+				'tsconfig.json': { compilerOptions: { strict: true, types: [] } },
+				'root.ts': 'export const x: number = "nope";\n',
+				src: { 'index.ts': 'export const x: number = "nope";\n' },
+			});
+			process.chdir(fileURLToPath(fixture.root));
+
+			const violations = await runTypeScript([`${process.cwd()}/src`]);
+
+			expect(violations.map((v) => v.file)).toEqual(['src/index.ts']);
 		});
 	});
 
