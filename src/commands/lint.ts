@@ -235,7 +235,11 @@ export async function runTypeScript(targets: string[]): Promise<Violation[]> {
 		});
 	}
 	if (targets.length === 0) return violations;
-	return violations.filter((v) => !v.file || targets.some((target) => isWithin(v.file!, target)));
+	// Config errors affect every target. An extended config can have any name, so match on `.json`.
+	return violations.filter(
+		({ file }) =>
+			!file || file.endsWith('.json') || targets.some((target) => isWithin(file, target)),
+	);
 }
 
 /** Whether `file` is `target` or nested inside it. Both resolve from the cwd. */

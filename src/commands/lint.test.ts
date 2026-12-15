@@ -183,6 +183,22 @@ describe('lint command', () => {
 			]);
 		});
 
+		it.each([
+			{ file: 'tsconfig.json', tsconfig: { compilerOptions: { strict: 'x' } } },
+			{ file: 'base.json', tsconfig: { extends: './base.json' } },
+		])('reports errors inside $file for any target', async ({ file, tsconfig }) => {
+			fixture = await createFixture({
+				'tsconfig.json': tsconfig,
+				'base.json': { compilerOptions: { strict: 'x' } },
+				src: { 'index.ts': 'export const x = 1;\n' },
+			});
+			process.chdir(fileURLToPath(fixture.root));
+
+			const violations = await runTypeScript(['src']);
+
+			expect(violations).toEqual([expect.objectContaining({ code: 'TS5024', file })]);
+		});
+
 		it('accepts absolute targets', async () => {
 			fixture = await createFixture({
 				'tsconfig.json': { compilerOptions: { strict: true, types: [] } },
