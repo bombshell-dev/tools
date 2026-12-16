@@ -1,11 +1,12 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { parse } from '@bomb.sh/args';
-import { x } from 'tinyexec';
+import { x, type Output } from 'tinyexec';
 import type { JSONReport as KnipJSONReport } from 'knip';
 import type { CommandContext } from '../context.ts';
 import { getPublicSurface } from '../surface.ts';
-import { local, ToolsError } from '../utils.ts';
+import { local, toolFailure, ToolsError } from '../utils.ts';
 
 const oxlintConfig = fileURLToPath(new URL('../../oxlintrc.json', import.meta.url));
 
@@ -126,19 +127,26 @@ export async function runKnipFix(strict?: boolean): Promise<void> {
  * Knip dead-code issue kinds (unused exports/types/files) fire constantly
  * mid-implementation — an export is "unused" until its consumer exists.
  * They only carry signal as a commit-time gate, so they require `--strict`.
- * Dependency hygiene issues are stable and always reported.
+ * Dependency hygiene issues are stable and always reported. Missing packages
+ * and unresolved imports are errors: the code is broken, not just untidy.
  */
 export async function runKnip(options?: { strict?: boolean }): Promise<Violation[]> {
 	const args = ['--no-progress', '--reporter', 'json'];
-	const result = await x(local('knip'), args, { throwOnError: false });
-	if (!result.stdout.trim()) return [];
+	return parseKnipOutput(await x(local('knip'), args, { throwOnError: false }), options);
+}
+
+/** Convert knip's JSON report to violations. Throws if knip itself failed. */
+export function parseKnipOutput(result: Output, options?: { strict?: boolean }): Violation[] {
+	if (!result.stdout.trim()) {
+		if (result.exitCode !== 0) throw toolFailure('knip', result);
+		return [];
+	}
 
 	let json: KnipJSONReport;
 	try {
 		json = JSON.parse(result.stdout);
 	} catch {
-		if (result.exitCode !== 0)
-			throw new ToolsError(`knip exited with code ${result.exitCode}`, 'knip-exit');
+		if (result.exitCode !== 0) throw toolFailure('knip', result);
 		return [];
 	}
 	const violations: Violation[] = [];
@@ -164,6 +172,32 @@ export async function runKnip(options?: { strict?: boolean }): Promise<Violation
 				file: issue.file,
 				line: dep.line,
 				column: dep.col,
+			});
+		}
+		// knip reports positions here, but its types omit them.
+		const unlisted: { name: string; line?: number; col?: number }[] = issue.unlisted ?? [];
+		for (const dep of unlisted) {
+			// `bsh test` provides vitest, so packages don't need to list it.
+			if (dep.name === 'vitest') continue;
+			violations.push({
+				tool: 'knip',
+				level: 'error',
+				code: 'unlisted-dependency',
+				message: `'${dep.name}' is used but missing from package.json`,
+				file: issue.file,
+				line: dep.line,
+				column: dep.col,
+			});
+		}
+		for (const imp of issue.unresolved ?? []) {
+			violations.push({
+				tool: 'knip',
+				level: 'error',
+				code: 'unresolved-import',
+				message: `Cannot resolve import '${imp.name}'`,
+				file: issue.file,
+				line: imp.line,
+				column: imp.col,
 			});
 		}
 		if (!options?.strict) continue;
@@ -205,25 +239,54 @@ export async function runKnip(options?: { strict?: boolean }): Promise<Violation
 	return violations;
 }
 
+/**
+ * Typecheck the project at the cwd, plus every project it references.
+ *
+ * Each one runs in project mode: passing files on the command line makes tsc
+ * skip the tsconfig (TS5112), so explicit targets filter the report instead.
+ * Referenced projects run one by one because `tsc --noEmit` ignores references
+ * and `tsc -b --noEmit` rejects projects that depend on each other (TS6310).
+ */
 export async function runTypeScript(targets: string[]): Promise<Violation[]> {
-	// Always run in project mode: passing files on the command line makes
-	// tsc skip the tsconfig (TS5112), so explicit targets
-	// filter the report after the fact instead.
-	const result = await x(local('tsc'), ['--noEmit', '--pretty', 'false'], {
-		throwOnError: false,
-	});
-	const output = result.stdout + result.stderr;
-	if (!output.trim()) {
-		if (result.exitCode !== 0)
-			throw new ToolsError(`tsc exited with code ${result.exitCode}`, 'tsc-exit');
-		return [];
+	const root = findTsconfig();
+	if (!root) {
+		const file = await findTypeScriptFile(targets.length > 0 ? targets : ['.']);
+		if (!file) return [];
+		return [
+			{
+				tool: 'tsc',
+				level: 'error',
+				code: 'missing-tsconfig',
+				message: `${file} cannot be typechecked without a tsconfig.json. Add one to ${process.cwd()}`,
+			},
+		];
 	}
 
+	const reports = await Promise.all(
+		(await collectProjects(root)).map(async (project) =>
+			parseTscOutput(
+				await x(local('tsc'), ['--noEmit', '--pretty', 'false', '-p', fileURLToPath(project)], {
+					throwOnError: false,
+				}),
+			),
+		),
+	);
+	// Projects can share files, so the same error may be reported more than once.
+	const violations = [...new Map(reports.flat().map((v) => [JSON.stringify(v), v])).values()];
+	if (targets.length === 0) return violations;
+	// Config errors affect every target. An extended config can have any name, so match on `.json`.
+	return violations.filter(
+		({ file }) =>
+			!file || file.endsWith('.json') || targets.some((target) => isWithin(file, target)),
+	);
+}
+
+/** Convert tsc's output to violations. Throws if tsc itself failed. */
+export function parseTscOutput(result: Output): Violation[] {
 	const violations: Violation[] = [];
 	// Project-level errors (e.g. a broken tsconfig) have no file location.
 	const re = /^(?:(.+)\((\d+),(\d+)\): )?(error|warning) (TS\d+): (.+)$/gm;
-	let match: RegExpExecArray | null;
-	while ((match = re.exec(output)) !== null) {
+	for (const match of `${result.stdout}${result.stderr}`.matchAll(re)) {
 		violations.push({
 			tool: 'tsc',
 			level: match[4] === 'error' ? 'error' : 'warning',
@@ -234,12 +297,68 @@ export async function runTypeScript(targets: string[]): Promise<Violation[]> {
 			column: match[3] ? Number(match[3]) : undefined,
 		});
 	}
-	if (targets.length === 0) return violations;
-	// Config errors affect every target. An extended config can have any name, so match on `.json`.
-	return violations.filter(
-		({ file }) =>
-			!file || file.endsWith('.json') || targets.some((target) => isWithin(file, target)),
-	);
+	const killed = result.exitCode === undefined;
+	if (killed || (result.exitCode !== 0 && violations.length === 0)) {
+		throw toolFailure('tsc', result);
+	}
+	return violations;
+}
+
+/** Find the nearest tsconfig.json at or above the cwd, like tsc does. */
+function findTsconfig(): URL | undefined {
+	let dir = pathToFileURL(`${process.cwd()}/`);
+	while (true) {
+		const config = new URL('tsconfig.json', dir);
+		if (existsSync(config)) return config;
+		const parent = new URL('../', dir);
+		if (parent.href === dir.href) return undefined;
+		dir = parent;
+	}
+}
+
+/** List `root` and every tsconfig reachable through its `references`. */
+async function collectProjects(root: URL): Promise<URL[]> {
+	const projects = new Map([[root.href, root]]);
+	// Entries added during iteration are visited too.
+	for (const config of projects.values()) {
+		for (const path of await readReferences(config)) {
+			const file = path.endsWith('.json') ? path : `${path}/tsconfig.json`;
+			const dir = fileURLToPath(new URL('./', config));
+			const url = pathToFileURL(file.startsWith('/') ? file : `${dir}${file}`);
+			projects.set(url.href, url);
+		}
+	}
+	return [...projects.values()];
+}
+
+async function readReferences(config: URL): Promise<string[]> {
+	// tsc parses the comments and trailing commas that JSON.parse rejects.
+	const result = await x(local('tsc'), ['--showConfig', '-p', fileURLToPath(config)], {
+		throwOnError: false,
+	});
+	if (result.exitCode === undefined) throw toolFailure('tsc', result);
+	// An unreadable config has no references to follow; typechecking it reports why.
+	if (result.exitCode !== 0) return [];
+	const { references = [] }: { references?: { path: string }[] } = JSON.parse(result.stdout);
+	return references.map((reference) => reference.path);
+}
+
+/** Find the first TypeScript source file within `paths`, skipping dependencies and output. */
+async function findTypeScriptFile(paths: string[]): Promise<string | undefined> {
+	for (const path of paths) {
+		const stats = await stat(path).catch(() => undefined);
+		if (stats?.isFile() && /(?<!\.d)\.[cm]?tsx?$/.test(path)) return path;
+		if (!stats?.isDirectory()) continue;
+
+		const entries = await readdir(path, { withFileTypes: true });
+		const children = entries
+			.filter((entry) => entry.isFile() || entry.isDirectory())
+			.filter((entry) => !/^(\..*|node_modules|dist)$/.test(entry.name))
+			.map((entry) => (path === '.' ? entry.name : `${path.replace(/\/$/, '')}/${entry.name}`));
+		const found = await findTypeScriptFile(children);
+		if (found) return found;
+	}
+	return undefined;
 }
 
 /** Whether `file` is `target` or nested inside it. Both resolve from the cwd. */

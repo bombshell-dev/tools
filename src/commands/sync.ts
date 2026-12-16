@@ -1,4 +1,4 @@
-import { readlink, realpath, rm, symlink } from 'node:fs/promises';
+import { lstat, readlink, realpath, rm, symlink } from 'node:fs/promises';
 import { findPackageJSON } from 'node:module';
 import { cwd, env, platform } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -56,6 +56,11 @@ interface SkillInfo {
 	description: string;
 }
 
+/**
+ * Link each bundled skill into `dest`. Returns only the skills that were
+ * linked: a real file or directory with the same name belongs to the project,
+ * so it is left in place.
+ */
 export async function copySkills(options: { source: URL; dest: URL }): Promise<SkillInfo[]> {
 	const { source, dest } = options;
 	const skills: SkillInfo[] = [];
@@ -79,7 +84,12 @@ export async function copySkills(options: { source: URL; dest: URL }): Promise<S
 		// path with ENOENT, and `rm` on a trailing-slash directory symlink follows
 		// the link and deletes the source rather than unlinking the symlink itself.
 		const linkPath = fileURLToPath(new URL(name, dest));
-		await rm(linkPath, { recursive: true, force: true });
+		const existing = await lstat(linkPath).catch(() => undefined);
+		if (existing && !existing.isSymbolicLink()) {
+			console.warn(`Skipping skill "${name}" — ${linkPath} already exists and is not a symlink`);
+			continue;
+		}
+		await rm(linkPath, { force: true });
 
 		const target = relativeUrlPath(dest, srcDir);
 		await symlink(target, linkPath, linkType);

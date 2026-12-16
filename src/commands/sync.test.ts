@@ -61,6 +61,33 @@ describe('copySkills', () => {
 		expect(await fixture.text('project/skills/build/SKILL.md')).toContain('name: build');
 	});
 
+	it('never replaces a real file or directory', async () => {
+		const skill = (name: string): string => `---\nname: ${name}\ndescription: x.\n---\n`;
+		const fixture = await createFixture({
+			source: {
+				build: { 'SKILL.md': skill('build') },
+				lint: { 'SKILL.md': skill('lint') },
+				test: { 'SKILL.md': skill('test') },
+			},
+			dest: { build: { 'SKILL.md': 'mine' }, lint: 'mine' },
+		});
+		createMocks();
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const options = {
+			source: new URL('source/', fixture.root),
+			dest: new URL('dest/', fixture.root),
+		};
+
+		for (let run = 0; run < 2; run++) {
+			expect((await copySkills(options)).map((s) => s.name)).toEqual(['test']);
+		}
+
+		expect(await fixture.text('dest/build/SKILL.md')).toBe('mine');
+		expect(await fixture.text('dest/lint')).toBe('mine');
+		expect(warn).toHaveBeenCalledTimes(4);
+		expect(warn.mock.calls.flat().join('\n')).toContain('build');
+	});
+
 	it('reads block scalar descriptions without the indicator', async () => {
 		const fixture = await createFixture({
 			'source-skills': {
@@ -278,6 +305,27 @@ describe('sync', () => {
 		expect(match![1]!.split('\n').toSorted()).toEqual(
 			linked.map((name) => `.agents/skills/${name}`),
 		);
+	});
+
+	it('leaves skipped skills out of .gitignore and AGENTS.md', async () => {
+		const fixture = await createFixture({
+			project: {
+				'package.json': '{ "name": "my-app" }',
+				'.agents/skills/build/SKILL.md': 'mine',
+			},
+		});
+		const project = await realpath(fileURLToPath(new URL('project/', fixture.root)));
+		createMocks({ env: { INIT_CWD: project } });
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+		await sync({ args: [] });
+
+		for (const file of ['project/.gitignore', 'project/AGENTS.md']) {
+			const content = await fixture.text(file);
+			expect(content).toContain('.agents/skills/lint');
+			expect(content).not.toContain('.agents/skills/build');
+		}
 	});
 
 	it('removes the legacy skills directory once it is empty', async () => {

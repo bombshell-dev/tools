@@ -3,6 +3,7 @@ import { cwd } from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { x } from 'tinyexec';
 import type { CommandContext } from '../context.ts';
+import { streamOrExit } from '../utils.ts';
 
 export async function init(ctx: CommandContext) {
 	const [_name = '.'] = ctx.args;
@@ -17,9 +18,7 @@ export async function init(ctx: CommandContext) {
 	const gigetArgs = ['giget@latest', 'gh:bombshell-dev/template', target];
 	// `--force` lets the template extract into an existing (non-empty) directory.
 	if (inPlace) gigetArgs.push('--force');
-	for await (const line of x('pnpx', gigetArgs)) {
-		console.info(line);
-	}
+	await streamOrExit(x('pnpx', gigetArgs));
 
 	const promises: Promise<void>[] = [];
 	for (const file of ['package.json', 'README.md']) {

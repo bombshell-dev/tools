@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { x } from 'tinyexec';
 import type { CommandContext } from '../context.ts';
-import { local, ToolsError } from '../utils.ts';
+import { local, streamOrExit, ToolsError } from '../utils.ts';
 
 function resolveConfig(): string {
 	// Built output (.mjs) or source (.ts)
@@ -15,10 +15,5 @@ function resolveConfig(): string {
 }
 
 export async function test(ctx: CommandContext) {
-	const stdio = x(local('vitest'), ['run', '--config', resolveConfig(), ...ctx.args]);
-
-	for await (const line of stdio) {
-		console.info(line);
-	}
-	if (stdio.exitCode) process.exit(stdio.exitCode);
+	await streamOrExit(x(local('vitest'), ['run', '--config', resolveConfig(), ...ctx.args]));
 }
