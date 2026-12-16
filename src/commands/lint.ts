@@ -177,6 +177,8 @@ export function parseKnipOutput(result: Output, options?: { strict?: boolean }):
 		// knip reports positions here, but its types omit them.
 		const unlisted: { name: string; line?: number; col?: number }[] = issue.unlisted ?? [];
 		for (const dep of unlisted) {
+			// `bsh test` provides vitest, so packages don't need to list it.
+			if (dep.name === 'vitest') continue;
 			violations.push({
 				tool: 'knip',
 				level: 'error',

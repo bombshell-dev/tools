@@ -436,6 +436,23 @@ describe('lint command', () => {
 			]);
 		});
 
+		it('allows vitest to be missing, since `bsh test` provides it', async () => {
+			fixture = await createFixture({
+				'package.json': { name: 'test-pkg', type: 'module', exports: './src/index.ts' },
+				'knip.json': { entry: ['src/*.test.ts'] },
+				src: {
+					'index.ts': 'export const x = 1;\n',
+					'index.test.ts':
+						'import { it } from "vitest";\nimport a from "left-pad";\nit("works", () => a);\n',
+				},
+			});
+			process.chdir(fileURLToPath(fixture.root));
+
+			expect((await runKnip()).map((v) => v.message)).toEqual([
+				"'left-pad' is used but missing from package.json",
+			]);
+		});
+
 		it('reports dead code only in strict mode', async () => {
 			fixture = await knipFixture();
 			process.chdir(fileURLToPath(fixture.root));
