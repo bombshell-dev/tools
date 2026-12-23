@@ -1,7 +1,7 @@
 ---
 name: dev
 description: >
-  Watch mode development using Node --experimental-transform-types. No transpiler
+  Watch mode development using Node --experimental-strip-types. No transpiler
   needed. Watches ./src/, restarts on changes. Custom entry files supported.
   Experimental command — may change. Use when running TypeScript in dev mode.
 metadata:
@@ -29,12 +29,12 @@ pnpm run dev
 `pnpm run dev` runs `bsh dev` which shells out to:
 
 ```
-node --experimental-transform-types --no-warnings --watch-path=./src/ <file>
+node --experimental-strip-types --no-warnings --watch-path=./src/ <file>
 ```
 
 - **Default file:** `./src/index.ts`
 - **Watch path:** `./src/` — restarts on any change in the source directory
-- **No transpiler needed** — Node handles TypeScript natively via `--experimental-transform-types`
+- **No transpiler needed** — Node handles TypeScript natively via `--experimental-strip-types`
 
 ## Custom Entry
 
@@ -46,9 +46,9 @@ Additional arguments after the file path are passed through to Node.
 
 ## Note
 
-This is an experimental command that relies on Node's `--experimental-transform-types` flag. Most Bombshell packages use a TDD loop (`pnpm run test`) as their primary development workflow rather than the dev server. The dev command is useful for running scripts or servers during development, not as the main iteration cycle.
+This is an experimental command that relies on Node's `--experimental-strip-types` flag. Most Bombshell packages use a TDD loop (`pnpm run test`) as their primary development workflow rather than the dev server. The dev command is useful for running scripts or servers during development, not as the main iteration cycle.
 
-> **Tension:** Dev command stability vs experimental Node features. The underlying `--experimental-transform-types` flag may change behavior between Node versions. If you hit issues, fall back to the test-driven workflow.
+> **Tension:** Dev command stability vs experimental Node features. The underlying `--experimental-strip-types` flag may change behavior between Node versions. If you hit issues, fall back to the test-driven workflow.
 
 ## Common Mistakes
 

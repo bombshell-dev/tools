@@ -8,10 +8,10 @@ export async function dev(ctx: CommandContext) {
 	const [file = './src/index.ts', ...rest] = args;
 	// console.clear();
 	console.info(
-		`node --experimental-transform-types --disable-warning=ExperimentalWarning ${args.join(' ')}`,
+		`node --experimental-strip-types --disable-warning=ExperimentalWarning ${args.join(' ')}`,
 	);
 	const stdio = x('node', [
-		'--experimental-transform-types',
+		'--experimental-strip-types',
 		'--no-warnings',
 		'--watch-path=./src/',
 		file,

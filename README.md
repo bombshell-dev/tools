@@ -5,7 +5,7 @@ This package is an internal CLI intended to standardize tooling across all Bombs
 If you'd like to use this package for your own projects, please consider forking. We are not accepting issues on this repo.
 
 - `bsh init` command for scaffolding new projects, which clones [our `template` repo](https://github.com/bombshell-dev/template)
-- `bsh dev` command, using `node --experimental-transform-types --watch-path=./src/`
+- `bsh dev` command, using `node --experimental-strip-types --watch-path=./src/`
 - `bsh build` command, using [`tsdown`](https://tsdown.dev/) (ESM, unbundled, types by default) with [`publint`](https://publint.dev/) as a publish gate
 - `bsh test` command, using [`vitest`](https://vitest.dev/)
 - `bsh format` command, using [`oxfmt`](https://oxc.rs/docs/guide/usage/formatter)
