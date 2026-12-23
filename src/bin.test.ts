@@ -49,6 +49,20 @@ describe('bsh init', () => {
 });
 
 describe('bsh dev', () => {
+	it('runs a TypeScript entry', async () => {
+		// Dev watches until it is stopped, so the entry kills the watcher that runs it.
+		const fixture = await createFixture({
+			src: {
+				'index.ts':
+					"const message: string = 'dev is running';\nconsole.log(message);\nprocess.kill(process.ppid, 'SIGKILL');\n",
+			},
+		});
+
+		const result = await bsh(['dev'], fixture.root);
+
+		expect(result.stdout).toContain('dev is running');
+	});
+
 	it('exits non-zero when the dev process fails', async () => {
 		// `--watch-path=./src/` throws when the directory is missing.
 		const fixture = await createFixture({ 'index.ts': '' });

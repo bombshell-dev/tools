@@ -150,7 +150,7 @@ These are hard rules. Violating any of them is a failed task.
 | `npx <anything>`                             | `pnpm run <script>`                 |
 | `pnpm dlx` for local tools                   | `pnpm run <script>`                 |
 | `npm run`, `yarn`, `bun`                     | `pnpm run <script>`                 |
-| `tsx`, `ts-node`, `esbuild-register`         | Native Node TS (`--experimental-transform-types`) |
+| `tsx`, `ts-node`, `esbuild-register`         | Native Node TS (`--experimental-strip-types`) |
 | `npx vitest` / `pnpm exec vitest`           | `pnpm run test`                     |
 | `npx oxlint` / `pnpm exec oxlint`           | `pnpm run lint`                     |
 | `npx oxfmt` / `pnpm exec oxfmt`             | `pnpm run format`                   |
@@ -227,7 +227,7 @@ Prefer Node built-in APIs over third-party dependencies. Check Node docs for new
 
 **Prototyping speed vs lint strictness** — During early prototyping you may want to move fast, but all code that gets committed must pass `pnpm run lint`. Prototype freely, lint before committing. See also: `lint/SKILL.md`.
 
-**Dev command stability vs experimental Node features** — `pnpm run dev` uses `--experimental-transform-types` which is stable enough for development but may have edge cases. If you hit issues, check Node version compatibility.
+**Dev command stability vs experimental Node features** — `pnpm run dev` uses `--experimental-strip-types` which is stable enough for development but may have edge cases. If you hit issues, check Node version compatibility.
 
 ## Cross-References
 
