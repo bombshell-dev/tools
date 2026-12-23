@@ -16,7 +16,7 @@ export async function build(ctx: CommandContext) {
 			config: false,
 			entry,
 			format: 'esm',
-			sourcemap: true,
+			sourcemap: false,
 			clean: true,
 			unbundle: !args.bundle,
 			dts: args.dts !== false,
