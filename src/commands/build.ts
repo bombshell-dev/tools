@@ -19,7 +19,8 @@ export async function build(ctx: CommandContext) {
 			sourcemap: false,
 			clean: true,
 			unbundle: !args.bundle,
-			dts: args.dts !== false,
+			// Declaration maps follow the project's tsconfig unless disabled here, and bring back JS maps.
+			dts: args.dts !== false && { sourcemap: false },
 			minify: args.minify,
 		});
 	} catch (error) {
