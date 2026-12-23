@@ -1,5 +1,12 @@
 # @bomb.sh/tools
 
+## 0.9.1
+
+### Patch Changes
+
+- f59746c: Fixes `bsh dev` failing to start on Node 26. Like Node itself, it no longer runs TypeScript syntax that needs transforming, such as `enum` and `namespace`, which the shared `tsconfig.json` already disallows.
+- 456944c: Fixes `bsh build` still emitting source maps when `tsconfig.json` enables `declarationMap`, as the shared `@bomb.sh/tools/tsconfig.json` does
+
 ## 0.9.0
 
 ### Minor Changes
