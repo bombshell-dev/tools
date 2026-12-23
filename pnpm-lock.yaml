@@ -38,9 +38,6 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
-      unplugin-unused:
-        specifier: ^0.6.0
-        version: 0.6.0(esbuild@0.27.7)(rolldown@1.2.15)(rollup@4.60.1)(vite@7.3.1(@types/node@22.20.5)(jiti@2.6.1)(yaml@2.9.1))
       vitest:
         specifier: ^5.0.5
         version: 5.0.5(@types/node@22.20.5)(vite@7.3.1(@types/node@22.20.5)(jiti@2.6.1)(yaml@2.9.1))
@@ -2201,11 +2198,13 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
       '@jridgewell/trace-mapping': 0.3.31
+    optional: true
 
   '@jridgewell/remapping@2.3.5':
     dependencies:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
+    optional: true
 
   '@jridgewell/resolve-uri@3.1.2': {}
 
@@ -2611,7 +2610,8 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@rolldown/pluginutils@1.1.2': {}
+  '@rolldown/pluginutils@1.1.2':
+    optional: true
 
   '@rollup/rollup-android-arm-eabi@4.60.1':
     optional: true
@@ -2865,7 +2865,8 @@ snapshots:
       '@esbuild/win32-ia32': 0.27.7
       '@esbuild/win32-x64': 0.27.7
 
-  escape-string-regexp@5.0.0: {}
+  escape-string-regexp@5.0.0:
+    optional: true
 
   estree-walker@3.0.3:
     dependencies:
@@ -2922,7 +2923,8 @@ snapshots:
 
   jju@1.4.0: {}
 
-  js-tokens@10.0.3: {}
+  js-tokens@10.0.3:
+    optional: true
 
   jsonc-parser@3.3.1: {}
 
@@ -3293,6 +3295,7 @@ snapshots:
       - unloader
       - vite
       - webpack
+    optional: true
 
   unplugin@3.8.0(esbuild@0.27.7)(rolldown@1.2.15)(rollup@4.60.1)(vite@7.3.1(@types/node@22.20.5)(jiti@2.6.1)(yaml@2.9.1)):
     dependencies:
@@ -3305,6 +3308,7 @@ snapshots:
       rolldown: 1.2.15
       rollup: 4.60.1
       vite: 7.3.1(@types/node@22.20.5)(jiti@2.6.1)(yaml@2.9.1)
+    optional: true
 
   unrun@0.2.37:
     dependencies:
@@ -3354,7 +3358,8 @@ snapshots:
 
   walk-up-path@4.0.0: {}
 
-  webpack-virtual-modules@0.6.2: {}
+  webpack-virtual-modules@0.6.2:
+    optional: true
 
   why-is-node-running@3.2.1: {}
 

@@ -21,7 +21,6 @@ export async function build(ctx: CommandContext) {
 			unbundle: !args.bundle,
 			dts: args.dts !== false,
 			minify: args.minify,
-			unused: true,
 		});
 	} catch (error) {
 		// tsdown throws an opaque `Error: undefined Cannot find entry` when a
