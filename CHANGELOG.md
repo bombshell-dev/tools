@@ -1,5 +1,21 @@
 # @bomb.sh/tools
 
+## 0.9.0
+
+### Minor Changes
+
+- 62ddd27: Disable build source maps
+
+### Patch Changes
+
+- 0ed0c9e: Fixes `bsh lint` hiding packages missing from `package.json` and imports that cannot be resolved. Both are now errors, so projects that passed before may start to fail.
+- 0ed0c9e: Fixes `bsh lint` passing when `tsc` or `knip` crashes
+- 11a924b: Fixes `bsh lint` passing when TypeScript reports a project-level error, such as an invalid `tsconfig.json`
+- 11a924b: Fixes `bsh lint .` silently discarding every TypeScript error. Projects that lint with `.`, absolute, or `..` targets may see type errors that were previously hidden.
+- 0ed0c9e: Fixes `bsh lint` skipping typechecking for projects listed in `tsconfig.json` `references`, and for TypeScript files without a `tsconfig.json`. Projects that passed before may start to fail.
+- 0ed0c9e: Fixes `bsh test`, `bsh format`, `bsh dev`, `bsh init`, and unknown commands exiting with code 0 after a failure
+- 0ed0c9e: Fixes `bsh sync` deleting your own skill when it has the same name as a bundled one
+
 ## 0.8.1
 
 ### Patch Changes
