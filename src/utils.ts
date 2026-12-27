@@ -2,7 +2,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Output, Result } from 'tinyexec';
 
 export function local(file: string) {
-	return fileURLToPath(new URL(`../node_modules/.bin/${file}`, import.meta.url));
+	const bin = fileURLToPath(new URL(`../node_modules/.bin/${file}`, import.meta.url));
+	// On Windows the extensionless `.bin/<file>` is a POSIX shell script; the
+	// executable shim is `.cmd`.
+	return process.platform === 'win32' ? `${bin}.cmd` : bin;
 }
 
 /** Error class for `bsh` failures. Carries a stable, greppable code. */
