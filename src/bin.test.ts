@@ -36,6 +36,7 @@ describe('bsh init', () => {
 			'package.json': '{ "name": "$name" }',
 			'README.md': '# $name',
 			'node_modules/.bin/pnpx': '#!/bin/sh\necho "download failed" >&2\nexit 3\n',
+			'node_modules/.bin/pnpx.cmd': '@echo download failed 1>&2\r\n@exit /b 3\r\n',
 		});
 		await chmod(fixture.resolve('node_modules/.bin/pnpx'), 0o755);
 

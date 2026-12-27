@@ -203,7 +203,7 @@ export async function createFixture(files: FileTree): Promise<Fixture> {
 
 			// Symlink
 			if (isSymlinkMarker(content)) {
-				await fsSymlink(content.target, url);
+				await fsSymlink(content.target, url, process.platform === 'win32' ? 'junction' : 'dir');
 				continue;
 			}
 
