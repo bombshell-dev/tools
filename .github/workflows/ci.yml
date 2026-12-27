@@ -15,7 +15,7 @@ concurrency:
 jobs:
   scripts:
     if: github.repository_owner == 'bombshell-dev'
-    uses: bombshell-dev/automation/.github/workflows/run.yml@2f35ca16004fc123a93ce943fb51d5c7d6d6276b
+    uses: bombshell-dev/automation/.github/workflows/run.yml@26768975337f03705c76fb3859449623527e430e
     with:
       commands: >
         [
