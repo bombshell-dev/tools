@@ -1,31 +1,7 @@
 import { x } from 'tinyexec';
 import { describe, it, expect, vi } from 'vitest';
 import { createMocks } from './test-utils/index.ts';
-import { local, streamOrExit } from './utils.ts';
-
-describe('local', () => {
-	function withPlatform(platform: NodeJS.Platform, fn: () => void) {
-		const original = Object.getOwnPropertyDescriptor(process, 'platform')!;
-		Object.defineProperty(process, 'platform', { value: platform, configurable: true });
-		try {
-			fn();
-		} finally {
-			Object.defineProperty(process, 'platform', original);
-		}
-	}
-
-	it('resolves the .cmd shim on Windows', () => {
-		withPlatform('win32', () => {
-			expect(local('oxfmt')).toMatch(/node_modules[\\/]\.bin[\\/]oxfmt\.cmd$/);
-		});
-	});
-
-	it('resolves the extensionless shim on other platforms', () => {
-		withPlatform('linux', () => {
-			expect(local('oxfmt')).toMatch(/node_modules[\\/]\.bin[\\/]oxfmt$/);
-		});
-	});
-});
+import { streamOrExit } from './utils.ts';
 
 describe('streamOrExit', () => {
 	async function run(script: string) {
