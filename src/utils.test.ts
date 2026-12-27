@@ -1,14 +1,38 @@
 import { x } from 'tinyexec';
 import { describe, it, expect, vi } from 'vitest';
 import { createMocks } from './test-utils/index.ts';
-import { streamOrExit } from './utils.ts';
+import { local, streamOrExit } from './utils.ts';
+
+describe('local', () => {
+	function withPlatform(platform: NodeJS.Platform, fn: () => void) {
+		const original = Object.getOwnPropertyDescriptor(process, 'platform')!;
+		Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+		try {
+			fn();
+		} finally {
+			Object.defineProperty(process, 'platform', original);
+		}
+	}
+
+	it('resolves the .cmd shim on Windows', () => {
+		withPlatform('win32', () => {
+			expect(local('oxfmt')).toMatch(/node_modules[\\/]\.bin[\\/]oxfmt\.cmd$/);
+		});
+	});
+
+	it('resolves the extensionless shim on other platforms', () => {
+		withPlatform('linux', () => {
+			expect(local('oxfmt')).toMatch(/node_modules[\\/]\.bin[\\/]oxfmt$/);
+		});
+	});
+});
 
 describe('streamOrExit', () => {
 	async function run(script: string) {
 		createMocks();
 		const exit = vi.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 		const lines: string[] = [];
-		await streamOrExit(x('sh', ['-c', script]), (line) => lines.push(line));
+		await streamOrExit(x(process.execPath, ['-e', script]), (line) => lines.push(line));
 		return { lines, exits: exit.mock.calls.map(([code]) => code) };
 	}
 

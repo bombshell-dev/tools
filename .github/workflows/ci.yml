@@ -15,10 +15,15 @@ concurrency:
 jobs:
   scripts:
     if: github.repository_owner == 'bombshell-dev'
-    uses: bombshell-dev/automation/.github/workflows/run.yml@a08dd196d81296cd0a59d3616d973218e0371f13
+    uses: bombshell-dev/automation/.github/workflows/run.yml@2f35ca16004fc123a93ce943fb51d5c7d6d6276b
     with:
       commands: >
         [
           "test",
           "lint"
+        ]
+      os: >
+        [
+          "ubuntu-latest",
+          "windows-latest"
         ]

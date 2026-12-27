@@ -1,5 +1,6 @@
 import { lstat, readdir, readlink, realpath, symlink as fsSymlink } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { x, type Output } from 'tinyexec';
 import { describe, it, expect, vi } from 'vitest';
 import { createFixture, createMocks } from '../test-utils/index.ts';
@@ -33,7 +34,9 @@ describe('copySkills', () => {
 		expect((await lstat(linkPath)).isSymbolicLink()).toBe(true);
 
 		// And it must resolve back to the source skill.
-		expect(await readlink(linkPath)).toBe('../../source-skills/build');
+		expect(resolve(dirname(linkPath), await readlink(linkPath))).toBe(
+			await realpath(fileURLToPath(new URL('build/', source))),
+		);
 
 		// Reading through the link reaches the real file.
 		expect(await fixture.text('project/skills/build/SKILL.md')).toContain('name: build');
@@ -133,6 +136,7 @@ describe('copySkills', () => {
 		await fsSymlink(
 			`${await realpath(fileURLToPath(new URL('store/skills/', fixture.root)))}/removed`,
 			fileURLToPath(new URL('project/skills/removed', fixture.root)),
+			process.platform === 'win32' ? 'junction' : 'dir',
 		);
 
 		await copySkills({
@@ -202,7 +206,9 @@ describe('findParentPackage', () => {
 
 		const found = await findParentPackage();
 
-		expect(found).toBe(fileURLToPath(new URL('project/package.json', fixture.root)));
+		expect(found && pathToFileURL(found).href).toBe(
+			new URL('project/package.json', fixture.root).href,
+		);
 	});
 
 	it('returns null when invoked inside @bomb.sh/tools itself', async () => {
