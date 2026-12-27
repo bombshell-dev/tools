@@ -1,5 +1,11 @@
 # @bomb.sh/tools
 
+## 0.9.2
+
+### Patch Changes
+
+- 495ccb9: Fix resolving local bin paths on Windows by appending the `.cmd` extension
+
 ## 0.9.1
 
 ### Patch Changes
