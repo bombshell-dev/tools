@@ -1,9 +1,9 @@
 import { lstat, readdir, readlink, realpath, symlink as fsSymlink } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { x, type Output } from 'tinyexec';
 import { describe, it, expect, vi } from 'vitest';
 import { createFixture, createMocks } from '../test-utils/index.ts';
+import { resolveLinkTarget } from '../utils.ts';
 import {
 	copySkills,
 	findParentPackage,
@@ -34,8 +34,8 @@ describe('copySkills', () => {
 		expect((await lstat(linkPath)).isSymbolicLink()).toBe(true);
 
 		// And it must resolve back to the source skill.
-		expect(resolve(dirname(linkPath), await readlink(linkPath))).toBe(
-			await realpath(fileURLToPath(new URL('build/', source))),
+		expect(resolveLinkTarget(dest, await readlink(linkPath)).href).toBe(
+			pathToFileURL(await realpath(fileURLToPath(new URL('build/', source)))).href,
 		);
 
 		// Reading through the link reaches the real file.
